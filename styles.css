@@ -1,0 +1,1633 @@
+/* =====================================================================
+   ADHDiploma: all styling
+   ---------------------------------------------------------------------
+   How the colours work:
+   Every colour is a CSS variable (like --ink) set once below. Each uses
+   light-dark(LIGHT, DARK): the browser picks the first value in light
+   mode and the second in dark mode. The theme button switches modes by
+   setting data-theme="light" or "dark" on the <html> element.
+
+   How it should look: like one well-set document, not a pile of cards.
+     - Sheets have a thin line around them. Only things that float (the
+       estimate bubble) have a shadow.
+     - Colour always means something: a course colour is a course, purple is
+       something you can press or that's selected, red and orange are late or
+       due today. Everything else is ink on paper.
+     - Say everything once, and line up the columns.
+   ===================================================================== */
+
+:root {
+  color-scheme: light dark;              /* follow Windows' light/dark setting */
+
+  /* Page and surfaces */
+  --ground:      light-dark(#F4F6F8, #10161E);   /* page background */
+  --surface:     light-dark(#FFFFFF, #18212B);   /* sheets */
+  --surface-2:   light-dark(#F4F6F8, #212C38);   /* insets, a row you point at */
+  --line:        light-dark(#DCE2E9, #2C3846);   /* thin lines */
+  --line-strong: light-dark(#8995A3, #647182);   /* edges of boxes you type in or press */
+
+  /* Text */
+  --ink:   light-dark(#17202A, #E6EBF0);       /* main text */
+  --ink-2: light-dark(#4E5B69, #A3AFBC);       /* secondary text */
+  --ink-3: light-dark(#66727F, #8794A2);       /* greyed-out (done) text */
+
+  /* Accent (links, focus rings, selected filters): the purple from the ADHDiploma logo */
+  --accent:      light-dark(#5A2D9C, #C4B1F2);
+  --accent-soft: light-dark(#EEE7FA, #2C2545);
+  --on-accent:   light-dark(#FFFFFF, #1A1430);   /* text/ticks drawn on top of the accent */
+
+  /* Sidebar ("rack panel") is dark in both themes */
+  --chassis:        light-dark(#1C2A38, #0C1218);
+  --chassis-ink:    #B9C5D1;
+  --chassis-strong: #FFFFFF;
+  --lavender:       #C9B8F7;                    /* the logo's own colour: the icon of the open tab */
+  --logo-tile:      #F1ECFB;                    /* the light square behind the logo, like the app's icon */
+
+  /* Status colours */
+  --red:         light-dark(#B42318, #FF8F80);
+  --red-soft:    light-dark(#FDE8E5, #3D1E1C);
+  --orange:      light-dark(#A44C00, #FFB066);
+  --orange-soft: light-dark(#FFEBD6, #3B2915);
+  --yellow-ink:  light-dark(#574300, #F6D97A);
+  --yellow-soft: light-dark(#FFF6D6, #2D2812);
+
+  /* Shadows, only for things that float: tinted with the ink colour instead of plain black */
+  --shadow-1: 0 1px 2px light-dark(rgb(23 32 42 / .16), rgb(0 0 0 / .45));
+  --shadow-2: 0 1px 2px light-dark(rgb(23 32 42 / .08), rgb(0 0 0 / .4)),
+              0 10px 28px light-dark(rgb(23 32 42 / .14), rgb(0 0 0 / .4));
+
+  /* Corners get smaller as things get smaller */
+  --r-card: 10px;   /* sheets */
+  --r-ctl:  7px;    /* buttons, boxes you type in, tabs */
+  --r-chip: 5px;    /* tags */
+
+  /* Type: Windows' own font (Segoe UI Variable), with fallbacks for other systems */
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+
+  /* Motion: one "glide" feel everywhere. --spring overshoots a touch, like it has weight. */
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --spring:   cubic-bezier(.34, 1.36, .5, 1);
+
+  /* Lets <details> cards animate their height open and closed (newer browsers) */
+  interpolate-size: allow-keywords;
+}
+
+/* The theme button forces one mode or the other */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+/* Settings > Text size. Nearly every size below is in rem, which follows this one number. */
+:root[data-text="large"]  { font-size: 112.5%; }
+:root[data-text="larger"] { font-size: 125%; }
+
+/* ---------- Basics ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* "hidden" always wins, even over elements that set their own display */
+[hidden] { display: none !important; }
+
+/* touch-action: manipulation stops double-tap zoom (taps also respond faster);
+   text-size-adjust stops phones enlarging text when you turn them sideways */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* No sideways swipe-to-go-back (Chrome/Android) or sideways rubber-banding: feels like an app */
+html, body { overscroll-behavior-x: none; }
+/* On every element, because iPhones only obey it on the element you actually tap */
+* { touch-action: manipulation; }
+/* A quick double-tap on a button shouldn't highlight its text or pop up a menu */
+/* (Not on labels that hold a text box: iPhones can refuse typing inside those.) */
+.sidebar, img, button, summary, .seg-options label, .check { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; }   /* pictures (like the logo) can't be dragged or highlighted */
+input, select, textarea { -webkit-user-select: text; user-select: text; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1rem;          /* 16px */
+  line-height: 1.5;
+}
+
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.25; margin: 0; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+
+/* A link in a sentence has a soft line under it. One that stands alone gets its line when you point at it. */
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { text-decoration-color: currentColor; }
+.link-button, .card-link, .how-bar a, .work-meta > a {
+  border: 0; padding: 0; background: none;
+  color: var(--accent);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link-button:hover, .card-link:hover, .how-bar a:hover, .work-meta > a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+
+::selection { background: light-dark(#DCCFF5, #4A3C78); }
+
+code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: .875em;
+  background: var(--surface-2);
+  padding: 0 .35em;
+  border-radius: 4px;
+  display: inline-block;       /* a file name goes to the next line in one piece, */
+  max-width: 100%;             /* unless a whole line is too short for it */
+  line-height: 1.5;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* Visible keyboard focus everywhere */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Text only screen readers can see */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Times and durations line up when numbers have equal widths */
+.num, .est, .due, .class-time, .stats strong, .load-total, .grade-num, .ov-percent, .mini-side, .cc-when, td { font-variant-numeric: tabular-nums; }
+
+/* ---------- App frame ---------- */
+
+.app {
+  display: grid;
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.25rem .75rem 1rem;
+  background: var(--chassis);
+  color: var(--chassis-ink);
+  border-right: 1px solid light-dark(transparent, var(--line));
+}
+
+/* The logo sits on a small light square, like the app's icon on a phone */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  padding: 0 .5rem;
+  color: var(--chassis-strong);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  letter-spacing: -.01em;
+}
+.brand img { width: 32px; height: 32px; padding: 3px; border-radius: 8px; background: var(--logo-tile); }
+
+.tabs { position: relative; display: flex; flex-direction: column; gap: .125rem; }
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--chassis-ink);
+  font-size: .9375rem;
+  text-align: left;
+  cursor: pointer;
+  transition: color .15s ease, background-color .15s ease;
+}
+.tab svg {
+  width: 20px; height: 20px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
+}
+
+.tab:hover { background: rgb(255 255 255 / .05); color: var(--chassis-strong); }
+.tab[aria-selected="true"], .nav-parent[aria-current="page"] { color: var(--chassis-strong); font-weight: 600; }
+.tab[aria-selected="true"] svg, .nav-parent[aria-current="page"] svg { color: var(--lavender); }
+
+/* The glider: one highlight that slides to whichever tab is selected (app.js moves it) */
+.tab-glider {
+  position: absolute;
+  top: 0; left: 0;
+  border-radius: var(--r-ctl);
+  background: rgb(255 255 255 / .1);
+  pointer-events: none;
+  transition: transform .28s var(--ease-out), width .28s var(--ease-out), height .28s var(--ease-out), opacity .2s;
+}
+/* Placing a glider for the first time (or after a resize) jumps instead of sliding */
+.no-glide { transition: none !important; }
+
+.sidebar :focus-visible { outline-color: var(--lavender); }
+
+/* Settings sits apart at the bottom of the sidebar on wide screens */
+#tab-settings { margin-top: auto; }
+.tabs { flex: 1; }
+
+/* The page keeps the same edge everywhere (--edge). On a very wide screen it grows, so the text stays in the middle. */
+.main {
+  --edge: max(clamp(1rem, 3.5vw, 2.5rem), (100% - 74rem) / 2);
+  min-width: 0;
+}
+.panel, .main > noscript { padding: 1.75rem var(--edge) 4rem; }
+.panel:focus { outline: none; }
+
+/* Opening a tab: the page settles into place, once and quickly */
+.panel.is-entering > * { animation: panel-in .24s var(--ease-out) both; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* ---------- Notices ---------- */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .125rem .5rem;
+  padding: .75rem 1rem;
+  border-radius: var(--r-ctl);
+  font-size: .875rem;
+}
+.banner strong { font-weight: 600; }
+/* About the whole page: a strip from edge to edge, above everything */
+#banners .banner {
+  padding: .5rem var(--edge);
+  border-bottom: 1px solid light-dark(rgb(23 32 42 / .08), rgb(255 255 255 / .08));
+  border-radius: 0;
+}
+.banner-mock  { background: var(--yellow-soft); color: var(--yellow-ink); }
+.banner-stale { background: var(--orange-soft); color: light-dark(#6B3300, #FFD2A8); }
+
+/* ---------- Page headers: a title, and one line about it ---------- */
+
+.page-head { margin-bottom: 1.25rem; }
+.page-head h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -.018em; }
+.page-sub {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .125rem 1.25rem;
+  margin-top: .25rem;
+  color: var(--ink-2);
+  font-size: .9375rem;
+}
+
+/* ---------- At a glance: four facts in one ruled strip ---------- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.stats li { padding: .75rem 1.25rem; color: var(--ink-2); font-size: .9375rem; }
+.stats li + li { border-left: 1px solid var(--line); }
+.stats strong {
+  margin-right: .25rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.stats .is-alert strong { color: var(--red); }
+@container home (max-width: 50rem) {          /* two by two */
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stats li:nth-child(3) { border-left: 0; }
+  .stats li:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@container home (max-width: 32rem) {          /* and the number above its words */
+  .stats li { padding: .625rem 1rem; line-height: 1.35; text-wrap: balance; }
+  .stats strong { display: block; line-height: 1.5; }
+}
+
+/* ---------- Sheets ---------- */
+
+.card {
+  padding: 1.125rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.card h2 { margin-bottom: .75rem; font-size: 1.0625rem; font-weight: 600; letter-spacing: -.005em; }
+
+/* The top of a sheet: its title, and on the right a link or a number that belongs to it */
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .125rem 1rem; margin-bottom: .75rem; }
+.card-head h2 { margin: 0; }
+.card-link { font-size: .875rem; }
+
+.muted { color: var(--ink-2); }
+.empty { color: var(--ink-2); }
+
+/* Course colour dot + course code */
+.course-tag {
+  display: inline-flex;
+  align-items: baseline;           /* the letters sit on the same line as the words next to them */
+  gap: .4375rem;
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: .875rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.dot {
+  width: 8px; height: 8px; flex: none;
+  align-self: center;
+  border-radius: 50%;
+  background: var(--c, #8A96A3);
+}
+
+/* Small status tags */
+.tag {
+  display: inline-block;
+  padding: .0625rem .4375rem;
+  border-radius: var(--r-chip);
+  font-size: .8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag-overdue  { background: var(--red-soft); color: var(--red); }
+.tag-today    { background: var(--orange-soft); color: var(--orange); }
+.tag-now, .tag-new { background: var(--accent-soft); color: var(--accent); }
+.tag-done, .tag-part { background: var(--surface-2); color: var(--ink-2); }
+
+/* Estimate "~2h". The dotted line under it says there's more: point at it (or tap it) for the bubble */
+.est {
+  position: relative;
+  display: inline-block;
+  font-size: .9375rem;
+  white-space: nowrap;
+  text-decoration: underline dotted 1px var(--line-strong);
+  text-underline-offset: .28em;
+  cursor: default;
+}
+.est-none { color: var(--ink-2); text-decoration: none; }
+.est::before { content: ""; position: absolute; inset: -.5rem -.5rem -.25rem; }      /* a bigger target than the text itself */
+.est .tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  gap: .25rem;
+  width: max-content;
+  max-width: min(280px, 80vw);
+  padding: .625rem .75rem;
+  border-radius: var(--r-ctl);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 400;
+  font-size: .8125rem;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: left;
+  box-shadow: var(--shadow-2);
+  opacity: 0;                 /* hidden, but screen readers still read it */
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity .12s ease, transform .12s ease;
+}
+/* Shown: hovering with a mouse, tabbing to it with the keyboard, or tapping it on a
+   phone (app.js adds .is-open). Clicking with a mouse does nothing, so it can't get stuck. */
+@media (hover: hover) { .est:hover .tip { opacity: 1; transform: none; } }
+.est:focus-visible .tip, .est.is-open .tip { opacity: 1; transform: none; }
+/* app.js slides the bubble sideways (--tip-left) so it never runs off the screen,
+   and flips it underneath when there's no room above. */
+.est .tip.is-placed { right: auto; left: var(--tip-left, 0px); }
+.est .tip.is-below { bottom: auto; top: calc(100% + 8px); transform: translateY(-4px); }
+.est .tip-id { opacity: .7; font-size: .75rem; word-break: break-all; }
+
+/* ---------- Home layout ----------
+   These rules look at the room that Home has, not at the screen, so they also work with larger text. */
+
+#panel-home { container: home / inline-size; }
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-areas:
+    "work side"
+    "news side";
+  grid-template-rows: auto 1fr;      /* a longer right side leaves its room at the bottom, not between two cards */
+  gap: 1.25rem;
+  align-items: start;
+}
+.work-card { grid-area: work; container: work / inline-size; }
+.home-side { grid-area: side; display: grid; gap: 1.25rem; }
+.news-card { grid-area: news; }
+@container home (max-width: 54rem) {
+  .home-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "work" "side" "news"; grid-template-rows: none; }
+  .home-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); }
+  .home-side > :last-child:nth-child(odd) { grid-column: 1 / -1; }      /* the odd one out gets the whole width */
+}
+
+/* ---------- Today's work: the load bar ----------
+   The one loud thing on the page: a piece for everything on today's list, in the colour of its course,
+   as long as its estimate. The full width is the daily budget. */
+
+.load-figure { color: var(--ink-2); font-size: .9375rem; }
+.load-total {
+  margin-right: .125rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+.load-over { color: var(--orange); font-weight: 600; }
+
+.load-bar {
+  position: relative;
+  height: 1rem;
+  margin-bottom: .625rem;
+  border-radius: 4px;
+  background: light-dark(#E9EDF1, #212C38);
+}
+.load-bar.is-over { margin-bottom: 1.875rem; }      /* room for the "4h budget" under it */
+.load-fill { display: flex; gap: 2px; height: 100%; }
+
+.seg {
+  flex: var(--m) 1 0;
+  min-width: 6px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--c);
+  transition: opacity .15s ease, filter .15s ease;
+}
+.seg:first-child { border-radius: 4px 2px 2px 4px; }
+.seg:last-child { border-radius: 2px 4px 4px 2px; }
+.seg:only-child { border-radius: 4px; }
+.seg.is-done { opacity: .28; }
+.seg.is-hot { filter: brightness(1.12) saturate(1.1); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--c); }
+
+/* Over the budget: a mark where it ends */
+.load-budget {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.load-budget span {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: .8125rem;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+/* One orchestrated moment: on first load the segments fill in from the left */
+.load-fill.animate .seg {
+  transform-origin: left center;
+  animation: seg-in .55s cubic-bezier(.2, .7, .2, 1) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+@keyframes seg-in { from { transform: scaleX(0); opacity: .3; } }
+
+/* Ticking an item off: its piece of the bar jumps a little, then dims */
+.seg.just-done { animation: seg-done .55s var(--ease-out) both; }
+.seg.just-undone { animation: seg-undone .35s var(--ease-out) both; }
+@keyframes seg-done {
+  0%   { opacity: 1; }
+  30%  { opacity: 1; transform: scaleY(1.45); filter: brightness(1.3); }
+  100% { opacity: .28; transform: none; }
+}
+@keyframes seg-undone { from { opacity: .28; } }
+
+/* Everything done: the bar flashes through the rainbow once, then settles */
+.load-bar.is-celebrating { animation: bar-glow 1.6s ease-out; }
+.load-bar.is-celebrating .seg { animation: seg-rgb 1.6s ease-out both; }
+@keyframes seg-rgb {
+  0%   { opacity: 1; filter: hue-rotate(0deg) saturate(1.5) brightness(1.25); }
+  75%  { opacity: 1; filter: hue-rotate(360deg) saturate(1.5) brightness(1.25); }
+  100% { opacity: .28; filter: hue-rotate(360deg) saturate(1) brightness(1); }   /* = no change, so no spin back */
+}
+@keyframes bar-glow {
+  0%   { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 0 rgb(255 60 60 / 0); }
+  15%  { box-shadow: inset 0 0 0 1px var(--line), 0 0 18px 2px rgb(255 60 60 / .55); }
+  30%  { box-shadow: inset 0 0 0 1px var(--line), 0 0 18px 2px rgb(255 200 40 / .55); }
+  45%  { box-shadow: inset 0 0 0 1px var(--line), 0 0 18px 2px rgb(60 220 110 / .55); }
+  60%  { box-shadow: inset 0 0 0 1px var(--line), 0 0 18px 2px rgb(60 160 255 / .55); }
+  75%  { box-shadow: inset 0 0 0 1px var(--line), 0 0 18px 2px rgb(190 90 255 / .55); }
+  100% { box-shadow: inset 0 0 0 1px var(--line), 0 0 0 0 rgb(190 90 255 / 0); }
+}
+
+/* The confetti is drawn on a see-through layer over the whole page (app.js) */
+.confetti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 100; pointer-events: none; }
+
+/* The rows of work */
+.work-list { display: grid; }
+.work-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(3.75rem, auto);
+  align-items: baseline;
+  gap: .375rem .875rem;
+  padding: .75rem .5rem;
+  margin: 0 -.5rem;
+  border-radius: var(--r-ctl);
+  /* The line between two rows, drawn as a background so the round corners don't bend its ends */
+  background: linear-gradient(var(--line), var(--line)) no-repeat .5rem 0 / calc(100% - 1rem) 1px;
+}
+.work-row:first-child { background-image: none; }
+.work-row.is-hot { background-color: var(--surface-2); }
+.work-row > .est { justify-self: end; }
+.work-row > .done-box { align-self: start; margin-top: .125rem; }
+.work-title { font-weight: 600; overflow-wrap: anywhere; }
+.work-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .875rem; margin-top: .125rem; font-size: .875rem; color: var(--ink-2); }
+
+/* A title is a link to DC Connect when there is one. It looks like a title until you point at it.
+   On a touch screen you can't point, so there it keeps a hint of a line. */
+.work-title a, .mini-title a, .a-title a, .mail h3 a { color: inherit; text-decoration-color: transparent; }
+.work-title a:hover, .mini-title a:hover, .a-title a:hover, .mail h3 a:hover { text-decoration-color: currentColor; }
+@media (hover: none) {
+  .work-title a, .mini-title a, .a-title a, .mail h3 a { text-decoration-color: color-mix(in srgb, currentColor 25%, transparent); }
+}
+/* The strike-through is a thin line drawn as a background, so it can draw itself across */
+.work-title > * { background: linear-gradient(currentColor, currentColor) no-repeat 0 58% / 0 1.5px; }
+.work-row.is-done .work-title { color: var(--ink-3); }
+.work-row.is-done .work-title > * { background-size: 100% 1.5px; }
+.work-row.just-done .work-title > * { animation: strike .5s .08s cubic-bezier(.6, 0, .3, 1) both; }
+@keyframes strike { from { background-size: 0 1.5px; } }
+.work-row.is-done .work-meta, .work-row.is-done .est { color: var(--ink-3); }
+.work-row.is-done .dot { opacity: .5; }
+
+/* Our own checkbox, so the tick can pop in */
+.done-box {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  width: 1.25rem; height: 1.25rem;
+  margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .12s ease;
+}
+.done-box::after {
+  content: "";
+  width: .3125rem; height: .625rem;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg) scale(0);
+}
+.done-box:hover { border-color: var(--accent); }
+.done-box:active { transform: scale(.88); }
+.done-box:checked { background: var(--accent); border-color: var(--accent); }
+.done-box:checked::after { transform: translateY(-1px) rotate(45deg) scale(1); }
+.just-done .done-box { animation: box-pop .45s var(--spring); }
+.just-done .done-box::after { animation: tick-in .35s .05s var(--spring) both; }
+@keyframes box-pop { 35% { transform: scale(.8); } }
+@keyframes tick-in { from { transform: translateY(-1px) rotate(45deg) scale(0); } }
+
+.all-done { color: var(--accent); font-weight: 600; }
+.all-done.just-now { display: inline-block; animation: all-done-in .5s var(--spring) both; }
+@keyframes all-done-in { from { opacity: 0; transform: translateY(6px) scale(.9); } }
+
+.work-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin-top: .5rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: .9375rem;
+}
+
+/* ---------- Lists in a sheet: classes, coming up, email, marks ----------
+   A line above every row, also the first, like a form. */
+
+.class-list, .mini-list, .mail-list { display: grid; }
+.class-row, .mini-row, .mail { padding: .625rem 0; border-top: 1px solid var(--line); }
+.class-row:last-child, .mini-row:last-child, .mail:last-child { padding-bottom: 0; }
+
+/* Today's classes: when on the left, what and where on the right */
+.class-row { position: relative; display: flex; flex-wrap: wrap; gap: .125rem 1rem; }
+.class-time { flex: 0 0 8.25rem; color: var(--ink-2); font-size: .9375rem; }
+.class-row > div { flex: 1 1 9rem; }
+.class-where { font-size: .875rem; color: var(--ink-2); }
+.class-row > .tag { position: absolute; top: .625rem; right: 0; }      /* always top right, also when the rest goes under each other */
+.class-row.is-past, .class-row.is-past * { color: var(--ink-3); }
+.class-row.is-past .dot { opacity: .5; }
+
+.mini-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .125rem .875rem;
+}
+.mini-title { font-weight: 500; overflow-wrap: anywhere; }
+.mini-meta { display: flex; flex-wrap: wrap; gap: .125rem .75rem; font-size: .875rem; color: var(--ink-2); }
+.mini-row .est, .mini-side { align-self: center; grid-row: span 2; grid-column: 2; }
+.mini-side { font-weight: 600; text-align: right; }
+.mini-mail { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- Instructions and dropbox links (instructions.js) ----------
+   They're on every row, so they stay quiet until you point at them. */
+
+.how-bar { display: flex; flex-wrap: wrap; gap: .125rem .875rem; font-size: .875rem; }
+.how-button, .how-bar a, .work-meta > a, .work-meta .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .3125rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font-size: .875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.how-button:hover, .how-bar a:hover, .work-meta > a:hover, .work-meta .link-button:hover { color: var(--accent); }
+.how-button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.how-button::after {                 /* the small arrow */
+  content: "";
+  width: .3125rem; height: .3125rem;
+  margin: -.1875rem .125rem 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform .2s var(--ease-out);
+}
+.how-button[aria-expanded="true"] { color: var(--accent); }
+.how-button[aria-expanded="true"]::after { margin-top: .1875rem; transform: rotate(-135deg); }
+/* Opens DC Connect in a new tab: a small square with an arrow out of it */
+.how-bar a::after, .work-meta > a::after {
+  content: "";
+  width: .75rem; height: .75rem;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 2.5H3A1 1 0 0 0 2 3.5V9a1 1 0 0 0 1 1h5.5a1 1 0 0 0 1-1V7M7.25 2H10v2.75M9.75 2.25 5.75 6.25'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.how-box {
+  display: grid;
+  gap: .5rem;
+  padding: .75rem 1rem;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+.work-row .how-box { grid-column: 2 / -1; }
+.work-row.is-hot .how-box { background: var(--surface); }
+
+/* Not much room: the title and the estimate on the first line, and everything else flows under them */
+@container work (max-width: 32rem) {
+  .work-row { position: relative; display: flex; flex-wrap: wrap; gap: .125rem .875rem; padding-left: 2.625rem; }
+  .work-row.is-readonly { padding-left: .5rem; }
+  .work-row > .done-box { position: absolute; left: .5rem; top: .875rem; margin: 0; }
+  .work-row > div:not(.how-box), .work-row .work-meta { display: contents; }
+  .work-row > span:empty { display: none; }
+  .work-title { flex: 1 1 0; }
+  .work-row > .est { order: 1; }
+  .work-row::after { content: ""; order: 2; flex: 1 0 100%; }        /* starts a new line */
+  .work-meta > * { order: 3; }
+  .work-row > .tag { order: 4; }
+  .work-meta > :is(a, button) { order: 5; }
+  .work-row > .how-box { order: 6; flex: 1 0 100%; margin-top: .375rem; }
+}
+.how-box p { max-width: 62ch; }
+.how-box ol { list-style: decimal; padding-left: 1.25rem; display: grid; gap: .25rem; max-width: 62ch; }
+.how-box .how-worth { color: var(--ink-2); font-size: .875rem; }
+
+/* ---------- Email (email.js) ---------- */
+
+.mail-overview { margin-bottom: 1.25rem; max-width: 62ch; font-size: 1.0625rem; }
+.mail-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1.25rem; align-items: start; }
+.mail { display: grid; gap: .1875rem; padding: .875rem 0; overflow-wrap: anywhere; }
+.mail h3 { font-family: var(--font); font-size: 1rem; font-weight: 600; }
+.mail p { max-width: 62ch; color: var(--ink-2); font-size: .9375rem; }
+.mail .mail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; max-width: none; font-size: .875rem; }
+.mail .mail-todo { margin-top: .125rem; color: var(--ink); }
+.mail-left-out { margin-top: .875rem; padding-top: .75rem; border-top: 1px solid var(--line); color: var(--ink-2); font-size: .875rem; }
+.mail-note { margin-top: 1rem; max-width: 68ch; color: var(--ink-2); font-size: .875rem; }
+#panel-email > .banner { margin-bottom: 1rem; }
+
+/* ---------- Announcements ---------- */
+
+.news-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1.25rem 2rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.news-item { display: grid; gap: .125rem; align-content: start; }
+.news-head { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; font-size: .875rem; color: var(--ink-2); }
+.news-item h3 { font-size: 1rem; font-weight: 600; font-family: var(--font); }
+.news-item p { color: var(--ink-2); font-size: .9375rem; max-width: 65ch; }
+
+/* ---------- A ruled sheet: rows from edge to edge ----------
+   Grades, Course info and Settings. What it's about is on the left, and the rest on the right,
+   at the same place on every page (--side). */
+
+.sheet { --side: 16rem; padding: 0; overflow: clip; }
+.sheet-row { padding: 1.25rem; }
+.sheet > * + * { border-top: 1px solid var(--line); }
+
+/* ---------- Grades ---------- */
+
+#panel-grades { container: grades / inline-size; }
+.grade-row { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: .75rem 2.5rem; align-items: start; }
+.grade-side { display: grid; gap: .25rem; justify-items: start; }
+.card .grade-side h2 { display: grid; gap: .125rem; margin: 0; }
+.grade-num { font-family: var(--font-display); font-size: 2rem; font-weight: 600; letter-spacing: -.025em; line-height: 1.15; margin-top: .375rem; }
+.grade-num.is-na { font-size: 1.125rem; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.grade-note { font-size: .875rem; color: var(--ink-2); }
+.grade-note span { display: block; }
+.grade-need { margin-top: .5rem; font-size: .9375rem; }
+.grade-row > .empty { padding-top: .125rem; font-size: .9375rem; }
+
+.empty-state { max-width: 68ch; }
+.empty-state p { color: var(--ink-2); margin-bottom: 1rem; }
+.empty-state > :last-child { margin-bottom: 0; }
+.empty-state ol { list-style: decimal; padding-left: 1.25rem; margin-bottom: 1rem; display: grid; gap: .375rem; }
+.empty-state pre {
+  margin: 0 0 1rem;
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: var(--r-ctl);
+  background: var(--surface-2);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+/* ---------- Tables (grades + assignments) ---------- */
+
+table { width: 100%; border-collapse: separate; border-spacing: 0; }      /* "collapse" would leave the lines behind when a row moves */
+th {
+  text-align: left;
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: .5rem .75rem;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+td { padding: .5625rem .75rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+th:first-child, td:first-child { padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+.t-right { text-align: right; }
+
+/* The same widths for every course, so the numbers line up down the whole page */
+.grade-table { table-layout: fixed; }
+.grade-table th { padding-top: 0; }
+.grade-table th + th { width: 7rem; }
+.grade-table td { font-size: .9375rem; }
+.grade-table tr:last-child td { padding-bottom: 0; }
+
+/* ---------- Course info ---------- */
+
+.course-list { container: courses / inline-size; }
+.course-row > summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: .125rem 1.25rem;
+  align-items: baseline;
+  padding: .9375rem 3rem .9375rem 1.25rem;
+  cursor: pointer;
+  list-style: none;
+}
+.course-row > summary:hover { background: var(--surface-2); }
+.course-row > summary:focus-visible { outline-offset: -3px; }
+.cc-name { font-family: var(--font-display); font-weight: 600; }
+.cc-who, .cc-when { color: var(--ink-2); font-size: .9375rem; }
+
+/* The arrow at the end of everything that folds open */
+.course-row > summary::-webkit-details-marker, .module > summary::-webkit-details-marker,
+.ov-class > summary::-webkit-details-marker, .trend-list > summary::-webkit-details-marker { display: none; }
+.course-row > summary::after, .module > summary::after, .ov-class > summary::after, .trend-list > summary::after {
+  content: "";
+  flex: none;
+  width: .4375rem; height: .4375rem;
+  border: solid var(--ink-2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-.125rem) rotate(45deg);
+  transition: transform .25s var(--ease-out);
+}
+.course-row[open] > summary::after, .module[open] > summary::after,
+.ov-class[open] > summary::after, .trend-list[open] > summary::after { transform: translateY(.125rem) rotate(-135deg); }
+.course-row > summary::after { position: absolute; right: 1.375rem; top: 1.375rem; }
+/* Open: the instructor and the times are right below, so they don't need to be up here too */
+.course-row[open] > summary > :is(.cc-who, .cc-when) { visibility: hidden; }
+
+/* They slide open instead of snapping (newer browsers; others just open) */
+.course-row::details-content, .module::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  transition: block-size .3s var(--ease-out), content-visibility .3s allow-discrete;
+}
+.course-row[open]::details-content, .module[open]::details-content { block-size: auto; }
+
+.cc-body { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: 1.5rem 2.5rem; padding: .5rem 1.25rem 1.5rem; }
+.cc-facts, .cc-main { display: grid; gap: 1.5rem; align-content: start; }
+.cc-body h3 { font-size: .9375rem; font-weight: 600; font-family: var(--font); margin-bottom: .25rem; }
+.cc-facts { font-size: .9375rem; overflow-wrap: anywhere; }
+.cc-facts p { color: var(--ink-2); }
+.cc-sched { display: grid; gap: .5rem; color: var(--ink-2); }
+.cc-sched li { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 0 .5rem; }
+.cc-sched .where { grid-column: 2; font-size: .875rem; }
+.cc-day { color: var(--ink); font-weight: 500; }
+
+.module { border-top: 1px solid var(--line); }
+.module:last-child { border-bottom: 1px solid var(--line); }
+.module > summary { display: flex; align-items: center; gap: .5rem; padding: .5625rem .125rem .5625rem 0; cursor: pointer; list-style: none; }
+.module > summary:hover { color: var(--accent); }
+.module > summary .muted { flex: none; margin-left: auto; font-size: .875rem; }
+.module > summary::after { margin-left: auto; }
+.module > summary:has(.muted)::after { margin-left: .25rem; }
+.module ul { padding: 0 0 .75rem 1.125rem; list-style: disc; color: var(--ink-2); font-size: .9375rem; display: grid; gap: .125rem; }
+.module li::marker { color: var(--ink-3); }
+
+.cc-news { display: grid; gap: .875rem; }
+.cc-news li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; }
+.cc-news strong { font-weight: 600; }
+.cc-news .when { font-size: .875rem; color: var(--ink-2); }
+.cc-news p { flex: 1 0 100%; color: var(--ink-2); font-size: .9375rem; max-width: 70ch; }
+
+/* Not enough room for four columns, or for two */
+@container courses (max-width: 52rem) {
+  .course-row > summary { grid-template-columns: 7rem minmax(0, 1fr); }
+  .cc-who, .cc-when { grid-column: 2; }
+  .cc-when:empty, .course-row[open] > summary > :is(.cc-who, .cc-when) { display: none; }
+}
+@container courses (max-width: 44rem) { .cc-body { grid-template-columns: minmax(0, 1fr); } }
+@container courses (max-width: 32rem) {
+  .course-row > summary { grid-template-columns: minmax(0, 1fr); }
+  .cc-who, .cc-when { grid-column: 1; }
+}
+@container grades (max-width: 40rem) {
+  .grade-row { grid-template-columns: minmax(0, 1fr); }
+  .grade-side { grid-template-columns: minmax(0, 1fr) auto; width: 100%; }
+  .grade-side > * { grid-column: 1 / -1; }
+  .card .grade-side h2 { grid-column: 1; }
+  .grade-side > .grade-num { grid-column: 2; grid-row: 1; align-self: end; margin: 0; font-size: 1.625rem; }
+  .grade-side > .grade-num.is-na { font-size: 1rem; }
+  .grade-table th + th { width: 5.25rem; }
+}
+/* On a phone the numbers take what they need, and the names get the rest */
+@container grades (max-width: 24rem) {
+  .grade-table { table-layout: auto; }
+  .grade-table th + th { width: 1px; }
+  .grade-table td + td { white-space: nowrap; }
+  .grade-table th, .grade-table td { padding-inline: .875rem 0; }
+  .grade-table tr > :first-child { padding-left: 0; overflow-wrap: anywhere; }
+}
+@container grades (max-width: 20rem) { .grade-table tr > * + * { padding-left: .5rem; } }
+
+/* "What do I need?" (calculator.js) */
+.calc-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: .75rem 1.5rem; align-items: center; }
+.calc-fields { display: grid; gap: .5rem; }
+.calc-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; font-size: .9375rem; }
+.calc-box { display: inline-flex; align-items: center; gap: .375rem; color: var(--ink-2); }
+.calc-box input { width: 4.5rem; padding-inline: .5rem; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; }
+.calc-box input::-webkit-inner-spin-button { display: none; }
+.calc-answer { display: grid; gap: .125rem; padding: .75rem 1rem; border-radius: var(--r-ctl); background: var(--surface-2); }
+.calc-answer strong { font-weight: 600; }
+.calc-answer span, .calc-note { color: var(--ink-2); font-size: .9375rem; }
+.calc-note { margin: .625rem 0 .75rem; max-width: 70ch; }
+.calc-try .calc-row { padding: .25rem 0 1rem; }
+@container courses (max-width: 38rem) { .calc-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Boxes you type in, lists you pick from ---------- */
+
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; min-width: 0; font-size: .875rem; color: var(--ink-2); }
+input[type="text"], input[type="password"], input[type="search"], input[type="number"], select {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: .375rem .75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;           /* smaller than this and an iPhone zooms in when you tap it */
+}
+input::placeholder { color: var(--ink-3); opacity: 1; }
+:is(input:not([type="checkbox"], [type="radio"]), select):focus-visible { outline-offset: -1px; border-color: var(--accent); border-radius: var(--r-ctl); }
+
+/* A drop-down with our own arrow. (A long course name can't push the page wider than a phone.) */
+.select { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.select select { width: 100%; padding-right: 2.25rem; appearance: none; text-overflow: ellipsis; cursor: pointer; }
+.select::after {
+  content: "";
+  position: absolute; right: 1rem; top: 50%;
+  width: .4375rem; height: .4375rem;
+  margin-top: -.375rem;
+  border: solid var(--ink-2);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+/* ---------- Assignments ---------- */
+
+.filters { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.filter-course { flex: 1 1 11rem; max-width: 18rem; }
+#f-search { flex: 4 1 15rem; }
+
+/* A row of options where one is picked (it's really a group of radio buttons) */
+.seg-control { border: 0; margin: 0; padding: 0; min-width: 0; }
+.seg-options {
+  position: relative;
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: light-dark(#E9EDF1, #212C38);
+}
+.seg-options label { position: relative; }
+.seg-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg-options span {
+  display: block;
+  padding: .3125rem .875rem;
+  border-radius: 5px;
+  font-size: .9375rem;
+  font-weight: 500;            /* same weight for all, so the sliding thumb fits every option */
+  color: var(--ink-2);
+  transition: color .15s ease;
+}
+.seg-options input:checked + span { color: var(--ink); }
+.seg-options label:hover span { color: var(--ink); }
+.seg-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The "thumb" behind the selected option slides between options (app.js moves it) */
+.seg-thumb {
+  position: absolute;
+  top: 0; left: 0;
+  border-radius: 5px;
+  background: light-dark(#FFFFFF, #3A4858);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+  transition: transform .24s var(--ease-out), width .24s var(--ease-out), opacity .2s;
+}
+
+/* Ticked off under Upcoming/Overdue: the row slides away before the list closes up */
+.a-table tr.is-leaving { animation: row-out .26s ease-in both; }
+@keyframes row-out { to { opacity: 0; transform: translateX(28px); } }
+
+#a-table { container: assignments / inline-size; }
+.table-card { padding: .25rem 1.25rem .5rem; }
+.a-table td { font-size: .9375rem; }
+.a-table .a-title { overflow-wrap: anywhere; font-weight: 600; }
+.a-title .tag { margin-left: .375rem; font-weight: 500; }
+.a-title .tag-overdue { font-weight: 600; }
+.a-due { white-space: nowrap; }
+.a-est { text-align: right; }
+.a-actions { width: 1px; }
+.a-actions .how-bar { flex-wrap: nowrap; }
+.a-table .a-check { width: 2.125rem; padding-right: 0; line-height: 0; }
+.a-row:hover td { background: var(--surface-2); }
+.a-row:hover td:first-child { box-shadow: -1.25rem 0 var(--surface-2); }       /* up to the edges of the sheet */
+.a-row:hover td:last-child { box-shadow: 1.25rem 0 var(--surface-2); }
+.table-card { overflow-x: clip; }
+.a-row.is-done td { color: var(--ink-3); }
+.a-row.is-done .a-title { font-weight: 400; }
+.a-row.is-done .dot { opacity: .5; }
+
+/* Today, Tomorrow... above their rows */
+.a-group th { padding: 1.375rem 0 .5rem; color: var(--ink); font-size: .9375rem; font-weight: 600; }
+thead + tbody > .a-group:first-child th { padding-top: 1rem; }
+/* The line under an assignment goes below its instructions when they're open */
+.how-row td { padding: 0 0 .75rem; }
+.how-row:has(> td > [hidden]) { display: none; }
+.a-row:has(+ .how-row > td > :not([hidden])) td { border-bottom: 0; }
+.has-checks .how-row td { padding-left: 2.125rem; }
+/* Nothing under the very last one */
+.a-row:has(+ .how-row:last-child) td { border-bottom: 0; }
+
+/* Not enough room for a table: every assignment becomes a row like the ones on Home. This looks at the
+   room the table has, not at the screen, so it also works next to the sidebar and with larger text. */
+@container assignments (max-width: 54rem) {
+  .a-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .a-table, .a-table tbody, .a-group, .a-group th, .how-row, .how-row td, .a-row > td { display: block; }
+  .a-row {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .125rem .875rem;
+    padding: .75rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .has-checks .a-row { padding-left: 2.125rem; }
+  .a-row > td { width: auto; padding: 0; border: 0; color: var(--ink-2); font-size: .875rem; }
+  .a-row > .a-title { flex: 1 1 0; color: inherit; font-size: 1rem; }
+  .a-title .tag { margin-left: 0; }
+  .a-row > .a-est { order: 1; align-self: start; font-size: .9375rem; }
+  .a-row::after { content: ""; order: 2; flex: 1 0 100%; }        /* starts a new line */
+  .a-row > td:not(.a-title, .a-est, .a-check) { order: 3; }
+  .a-row > .a-check { position: absolute; left: 0; top: .875rem; }
+  .a-due::before { content: "Due "; }
+  .a-due.is-na { display: none; }             /* the heading above it says so */
+  .a-actions .how-bar { flex-wrap: wrap; }
+  .a-row:has(+ .how-row > td > :not([hidden])) { border-bottom: 0; }
+  .how-row { border-bottom: 1px solid var(--line); }
+  .a-row:last-child, .a-row:has(+ .how-row:last-child), .how-row:last-child { border-bottom: 0; }
+  .a-row:hover td, .a-row:hover td:first-child, .a-row:hover td:last-child { background: none; box-shadow: none; }
+  .a-group th { border-bottom: 1px solid var(--line); }
+}
+
+/* ---------- Password screen (online copy only) ----------
+   The first thing anyone sees: the sidebar's dark colour from edge to edge, the logo, and one box. */
+
+body.is-locked { background: var(--chassis); }
+body.is-locked .app { display: none; }
+
+.lock {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1.75rem;
+  padding: 1.5rem 1.25rem 10vh;
+}
+.lock .brand { gap: .875rem; padding: 0; font-size: 1.625rem; letter-spacing: -.02em; }
+.lock .brand img { width: 52px; height: 52px; padding: 5px; border-radius: 12px; }
+.lock-card {
+  display: grid;
+  gap: 1.125rem;
+  width: min(100%, 23.5rem);
+  padding: 1.625rem;
+  border: 1px solid light-dark(transparent, var(--line));
+  border-radius: 14px;
+  background: var(--surface);
+}
+.lock-box { position: relative; display: grid; }
+.lock-box input { padding-right: 4rem; }
+.lock-box .link-button { position: absolute; right: 0; top: 0; bottom: 0; padding: 0 .875rem; font-size: .875rem; }
+.lock-card .button { width: 100%; }
+.check { display: inline-flex; align-items: center; gap: .5rem; justify-self: start; color: var(--ink-2); font-size: .9375rem; cursor: pointer; }
+.check input { width: 1.0625rem; height: 1.0625rem; margin: 0; accent-color: var(--accent); }
+.lock-error { margin-top: .125rem; color: var(--red); font-size: .9375rem; font-weight: 500; }
+.lock-error:empty { display: none; }
+
+/* ---------- Buttons ---------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: .375rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--r-ctl);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: .9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, filter .15s ease;
+}
+.button:hover { filter: brightness(1.12); }
+.button:active { filter: brightness(.94); }
+.button:disabled { opacity: .65; cursor: progress; }
+.button-quiet { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
+.button-quiet:hover { background: var(--surface-2); filter: none; }
+
+/* ---------- Settings ---------- */
+
+#panel-settings { container: settings / inline-size; }
+.settings-part { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: .75rem 2.5rem; align-items: start; max-width: 62.5rem; }
+.settings-part + .settings-part { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--line); }
+.settings-part:has(> .card[hidden]) { display: none; }
+.settings-about h2 { margin-bottom: .25rem; font-size: 1.0625rem; font-weight: 600; }
+.settings-about p { color: var(--ink-2); font-size: .9375rem; }
+.settings-part h3 { margin-bottom: .125rem; font-family: var(--font); font-size: 1rem; font-weight: 600; }
+.setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem 1.5rem;
+  padding: 1rem 1.25rem;
+}
+.setting-block { padding: 1rem 1.25rem; }
+.setting-text p, p.setting-text, .setting-block > p:not(.lock-error), .settings-part .card > p { max-width: 62ch; color: var(--ink-2); font-size: .9375rem; }
+.setting-block > p strong { color: var(--ink); }
+.setting .seg-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 15.5rem; }
+.setting .seg-options span { text-align: center; }
+.install-steps { grid-column: 1 / -1; padding: .875rem 1rem; border-radius: var(--r-ctl); background: var(--surface-2); font-size: .9375rem; }
+.install-steps ol { list-style: decimal; padding-left: 1.25rem; display: grid; gap: .375rem; }
+.install-steps p { margin-top: .625rem; }
+@container settings (max-width: 52rem) { .settings-part { grid-template-columns: minmax(0, 1fr); } }
+@container settings (max-width: 32rem) {
+  .setting { grid-template-columns: minmax(0, 1fr); }
+  .setting .seg-options { width: 100%; }
+  .setting .seg-options span { padding-inline: .25rem; }
+}
+
+/* Home: "Put ADHDiploma on your home screen" (phones and tablets, until added or "Not now") */
+.install-hint {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .875rem 1rem;
+  margin-bottom: 1.25rem;
+  max-width: 44rem;
+}
+.install-hint-art { width: 52px; height: 52px; padding: 5px; border-radius: 12px; background: var(--logo-tile); }
+.install-hint h2 { margin-bottom: .125rem; }
+.install-hint-text p { color: var(--ink-2); font-size: .9375rem; }
+.install-hint-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+.install-hint-actions .button { flex: 1 1 10rem; }
+
+/* ---------- The iOS 26 "how to add it" cartoon (8-second loop) ----------
+   Stage is 240 x 170. The finger is a 22px dot moved with translate(). */
+.ios-demo { --loop: 8s; margin: 0 auto .875rem; width: 240px; }
+.ios-demo-screen {
+  position: relative;
+  height: 170px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: light-dark(#F2F2F7, #111418);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 11px;
+  color: light-dark(#1C1C1E, #F2F2F7);
+}
+/* Faint lines standing in for the web page */
+.ios-demo-screen::before {
+  content: ""; position: absolute; left: 16px; right: 40px; top: 16px; height: 62px;
+  background: repeating-linear-gradient(var(--line) 0 6px, transparent 6px 16px);
+  border-radius: 3px; opacity: .8;
+}
+.ios-demo svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Safari's bottom bar: back, the address pill in the middle, more */
+.ios-demo-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 40px;
+  display: flex; align-items: center; gap: 8px; padding: 0 10px;
+  background: light-dark(#FFFFFF, #1E2228);
+  border-top: 1px solid var(--line);
+}
+.ios-demo-back, .ios-demo-more { width: 18px; text-align: center; font-size: 15px; color: light-dark(#007AFF, #4DA3FF); }
+.ios-demo-url {
+  flex: 1; height: 26px; border-radius: 13px;
+  display: grid; place-items: center;
+  background: light-dark(#E5E5EA, #2E333B);
+  animation: demo-url var(--loop) infinite;
+}
+
+/* The menu that pops up when you hold the address bar */
+.ios-demo-menu {
+  position: absolute; left: 60px; top: 58px; width: 130px;
+  display: grid; padding: 4px; border-radius: 10px;
+  background: light-dark(#FFFFFF, #2A2F37);
+  box-shadow: 0 6px 18px rgb(0 0 0 / .22);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: demo-menu var(--loop) infinite;
+}
+
+/* The share sheet that slides up */
+.ios-demo-sheet {
+  position: absolute; left: 8px; right: 8px; top: 34px; bottom: 0; z-index: 1;
+  display: grid; align-content: start; gap: 2px; padding: 10px 8px;
+  border-radius: 12px 12px 0 0;
+  background: light-dark(#FFFFFF, #2A2F37);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / .18);
+  transform: translateY(110%);
+  animation: demo-sheet var(--loop) infinite;
+}
+
+.ios-demo-row { display: flex; align-items: center; gap: 7px; height: 26px; padding: 0 8px; border-radius: 7px; }
+.ios-demo-blank::before { content: ""; width: 70%; height: 6px; border-radius: 3px; background: var(--line); }
+.ios-demo-share { animation: demo-share var(--loop) infinite; }
+.ios-demo-add { font-weight: 600; animation: demo-add var(--loop) infinite; }
+
+/* The finger, and the ring that grows while it holds */
+.ios-demo-finger, .ios-demo-ring {
+  position: absolute; left: 0; top: 0; z-index: 2;
+  width: 22px; height: 22px; border-radius: 50%;
+  pointer-events: none;
+}
+.ios-demo-finger {
+  background: rgb(120 120 128 / .45);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / .8), 0 2px 6px rgb(0 0 0 / .25);
+  opacity: 0;
+  animation: demo-finger var(--loop) infinite;
+}
+.ios-demo-ring {
+  transform: translate(109px, 135px);
+  border: 2px solid var(--accent);
+  opacity: 0;
+  animation: demo-ring var(--loop) infinite;
+}
+
+/* Captions under the screen: one per step, in time with the cartoon */
+.ios-demo-caption { position: relative; height: 1.5rem; margin-top: .375rem; text-align: center; font-size: .875rem; font-weight: 600; }
+.ios-demo-caption span { position: absolute; inset: 0; opacity: 0; }
+.ios-demo-caption span:nth-child(1) { animation: demo-cap1 var(--loop) infinite; }
+.ios-demo-caption span:nth-child(2) { animation: demo-cap2 var(--loop) infinite; }
+.ios-demo-caption span:nth-child(3) { animation: demo-cap3 var(--loop) infinite; }
+
+/* Timeline: 0-32% hold the bar, 32-60% tap Share, 60-92% tap Add to Home Screen */
+@keyframes demo-finger {
+  0%, 4%   { opacity: 0; transform: translate(109px, 156px) scale(1.3); }
+  10%      { opacity: 1; transform: translate(109px, 135px) scale(1); }
+  14%, 30% { transform: translate(109px, 135px) scale(.88); }
+  36%      { transform: translate(109px, 135px) scale(1); }
+  44%      { transform: translate(104px, 90px) scale(1); }
+  48%      { transform: translate(104px, 90px) scale(.82); }
+  52%, 62% { transform: translate(104px, 90px) scale(1); }
+  70%      { transform: translate(109px, 102px) scale(1); }
+  74%      { transform: translate(109px, 102px) scale(.82); }
+  78%      { opacity: 1; transform: translate(109px, 102px) scale(1); }
+  88%, 100% { opacity: 0; transform: translate(109px, 102px) scale(1); }
+}
+@keyframes demo-ring {
+  0%, 13%  { opacity: 0; transform: translate(109px, 135px) scale(1); }
+  16%      { opacity: .9; }
+  30%      { opacity: 0; transform: translate(109px, 135px) scale(2.2); }
+  100%     { opacity: 0; transform: translate(109px, 135px) scale(2.2); }
+}
+@keyframes demo-url {
+  0%, 14%  { transform: none; }
+  18%, 30% { transform: scale(.96); filter: brightness(.92); }
+  34%, 100% { transform: none; filter: none; }
+}
+@keyframes demo-menu {
+  0%, 30%  { opacity: 0; transform: translateY(8px) scale(.85); }
+  34%, 56% { opacity: 1; transform: none; }
+  60%, 100% { opacity: 0; transform: scale(.96); }
+}
+@keyframes demo-share {
+  0%, 47%  { background: transparent; }
+  49%, 60% { background: light-dark(#E5E5EA, #3A404A); }
+  62%, 100% { background: transparent; }
+}
+@keyframes demo-sheet {
+  0%, 58%  { transform: translateY(110%); }
+  65%, 88% { transform: none; }
+  95%, 100% { transform: translateY(110%); }
+}
+@keyframes demo-add {
+  0%, 73%  { background: transparent; }
+  75%, 90% { background: light-dark(#E5E5EA, #3A404A); }
+  92%, 100% { background: transparent; }
+}
+@keyframes demo-cap1 { 0%, 30% { opacity: 1; } 33%, 100% { opacity: 0; } }
+@keyframes demo-cap2 { 0%, 31% { opacity: 0; } 34%, 58% { opacity: 1; } 61%, 100% { opacity: 0; } }
+@keyframes demo-cap3 { 0%, 59% { opacity: 0; } 62%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+.inline-icon {
+  width: 1.15em; height: 1.15em; vertical-align: -.2em;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---------- Parent view: getting around (parent.js) ---------- */
+
+/* Settings cards that are only the student's own */
+.is-parent-view .own-only { display: none; }
+
+/* "Students" sits above the read-only tabs, and "Settings" at the bottom like the student's own */
+.nav-parent { flex: none; }
+#nav-parent-settings { margin-top: auto; }
+#nav-students:not([hidden]) ~ .tabs { margin-top: -1.375rem; }
+.nav-parent[aria-current="page"] { background: rgb(255 255 255 / .1); }
+
+/* The bars at the top: what you're looking at on the left, the way back on the right */
+.banner-preview, .banner-readonly { justify-content: space-between; align-items: baseline; }
+.banner-preview { background: var(--accent-soft); color: var(--ink); }
+.banner-readonly { background: var(--surface); }
+
+/* ---------- Parent view: the student card ---------- */
+
+.student-card {
+  display: grid;
+  align-content: start;
+  gap: .5rem;
+  width: 100%;
+  max-width: 27.5rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+.student-card:hover { border-color: var(--line-strong); }
+.student-card:focus-visible { border-radius: var(--r-card); }
+.student-name { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; letter-spacing: -.01em; }
+.student-name::after {               /* a small arrow: there's a page behind it */
+  content: "";
+  width: .5rem; height: .5rem;
+  margin-right: .125rem;
+  border: solid var(--ink-2);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.student-note { padding: .5rem .75rem; border-radius: var(--r-ctl); background: var(--accent-soft); white-space: pre-line; overflow-wrap: anywhere; }
+.student-next { overflow-wrap: anywhere; margin-bottom: .25rem; }
+.student-fact { display: flex; justify-content: space-between; gap: 1rem; color: var(--ink-2); }
+.student-fact strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.student-grades { display: grid; gap: .5rem; margin: .25rem 0; padding: .75rem 0; border: solid var(--line); border-width: 1px 0; }
+.student-grades-title { font-size: .9375rem; font-weight: 600; }
+.student-fact .course-tag, .student-fact .ov-percent:not(.is-na) { color: var(--ink); }
+.student-updated { font-size: .875rem; color: var(--ink-2); }
+
+/* ---------- Parent view: the overview ---------- */
+
+.back-link { display: inline-block; margin-bottom: .5rem; font-size: .9375rem; }
+.overview-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .75rem 1.5rem; }
+.overview-card, .overview-pair { margin-bottom: 1.25rem; }
+.overview-card > p { max-width: 68ch; }
+.overview-card h3 { font-size: .9375rem; font-weight: 600; font-family: var(--font); }
+.overview-card > p + h3 { margin-top: 1.25rem; }
+.overview-written, .overview-note { margin-top: .5rem; font-size: .875rem; color: var(--ink-2); }
+
+/* Two cards side by side, or one above the other when there isn't room */
+.overview-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 1.25rem; }
+
+.note-card { border-color: transparent; background: var(--accent-soft); }
+.note-text { font-size: 1.125rem; white-space: pre-line; overflow-wrap: anywhere; }
+.note-by { margin-top: .25rem; font-size: .875rem; color: var(--ink-2); }
+
+.card-actions { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.25rem; }
+
+/* Grades: one row per class. Opening a row shows the breakdown and the trend. */
+.ov-grades { margin-top: .5rem; }
+.ov-grades > li { border-top: 1px solid var(--line); }
+.ov-class > summary {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto .75rem;
+  gap: .125rem .875rem;
+  align-items: center;
+  padding: .625rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+.ov-class > summary:hover .ov-percent { text-decoration: underline; text-underline-offset: 3px; }
+.ov-percent { font-weight: 600; }
+.ov-percent.is-na { font-weight: 400; color: var(--ink-2); }
+.ov-note { font-size: .875rem; color: var(--ink-2); }
+
+.class-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(19rem, 40%)), 1fr));      /* two at most */
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+  padding: .5rem 0 1.25rem;
+}
+.class-details h4 { margin: 0 0 .25rem; font-size: .9375rem; font-weight: 600; }
+.class-details p { font-size: .9375rem; }
+.class-details > .link-button { grid-column: 1 / -1; justify-self: start; }
+
+/* How much of the final grade is decided: one thin bar in three pieces, with the numbers below */
+.split { display: flex; gap: 2px; height: 8px; margin: .75rem 0; }
+.split > * { flex: var(--size) 1 0; min-width: 2px; }
+.split > :first-child { border-radius: 4px 0 0 4px; }
+.split > :last-child { border-radius: 0 4px 4px 0; }
+.split > :only-child { border-radius: 4px; }
+.split-earned { background: var(--accent); }
+.split-lost   { background: light-dark(#A78BD3, #7560AB); }
+.split-ahead  { background: var(--line); }
+.split-list { display: grid; gap: .25rem; font-size: .9375rem; }
+.split-list li { display: flex; align-items: center; gap: .5rem; }
+.split-list strong, .split-list li > span:not(.key) { margin-left: auto; font-variant-numeric: tabular-nums; }
+.split-list .is-sub { padding-left: 1.125rem; font-size: .875rem; color: var(--ink-2); }
+.key { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+
+/* Grade over time. --x and --y are where things go, in % of the plot. */
+.trend { padding: .625rem 3.75rem 0 2.75rem; }     /* room for the % on both sides */
+.trend-plot { position: relative; height: 7.5rem; touch-action: pan-y; }
+.trend-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.trend-plot path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.trend-line { position: absolute; left: 0; right: 0; top: var(--y); border-top: 1px solid var(--line); }
+.trend-line span { position: absolute; right: calc(100% + .5rem); transform: translateY(-50%); }
+.trend-line, .trend-dates { font-size: .8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.trend-dates { display: flex; justify-content: space-between; margin-top: .375rem; }
+.trend-dot {
+  position: absolute; left: var(--x); top: var(--y);
+  width: 10px; height: 10px; margin: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.trend-end { position: absolute; left: calc(100% + .75rem); top: var(--y); transform: translateY(-50%); font-weight: 600; font-variant-numeric: tabular-nums; }
+.trend-cross { position: absolute; left: var(--x); top: 0; bottom: 0; width: 1px; background: var(--ink-3); }
+.trend-tip {
+  position: absolute; top: 0; left: calc(var(--x) + .5rem); z-index: 1;
+  padding: .25rem .5rem;
+  border-radius: var(--r-chip);
+  background: var(--ink); color: var(--surface);
+  font-size: .8125rem; white-space: nowrap;
+  pointer-events: none;
+}
+.trend-tip.is-left { left: auto; right: calc(100% - var(--x) + .5rem); }
+.trend-list { margin-top: .625rem; font-size: .875rem; }
+.trend-list summary { display: inline-flex; align-items: center; gap: .5rem; color: var(--accent); font-weight: 500; cursor: pointer; list-style: none; }
+.trend-list li { display: flex; justify-content: space-between; max-width: 14rem; padding: .125rem 0; font-variant-numeric: tabular-nums; }
+
+/* Week at a glance. On a phone each day is a row, with its bar lying on its side. */
+.week-card { container: week / inline-size; }
+.late { margin-bottom: 1.25rem; }
+.late h3 { margin-bottom: .5rem; }
+.day { padding: .75rem 0; border-top: 1px solid var(--line); }
+.day-name { display: flex; align-items: baseline; gap: .5rem; }
+.day-name span { font-weight: 400; color: var(--ink-2); }
+.day-load { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: .5rem; margin-top: .375rem; }
+.day-load.is-clear { display: none; }
+.day-hours { font-size: .8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.day-bar { display: flex; gap: 2px; width: calc(var(--load) * 60%); min-width: 6px; height: 12px; border-radius: 0 3px 3px 0; overflow: hidden; }
+.day-bar > * { flex: var(--m) 1 0; background: var(--c); }
+.day-list { display: grid; gap: .625rem; margin-top: .375rem; }
+.day-due { overflow-wrap: anywhere; }
+.day-title { font-weight: 600; line-height: 1.35; }
+.day-title .done-icon { vertical-align: -.2em; margin-right: .25rem; }
+.day-due.is-done { color: var(--ink-3); }
+.day-due.is-done .day-title { font-weight: 400; }
+.day-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .125rem .625rem; margin-top: .125rem; font-size: .875rem; color: var(--ink-2); }
+.day-empty { margin-top: .25rem; font-size: .875rem; color: var(--ink-2); }
+.day-classes { margin-top: .625rem; font-size: .875rem; color: var(--ink-2); }
+.day-classes h4 { margin: 0; font-size: .8125rem; font-weight: 600; }
+.day-classes ul { display: grid; gap: .125rem; }
+.day-classes li { display: flex; flex-wrap: wrap; gap: 0 .5rem; align-items: baseline; }
+.day-classes .course-tag { font-weight: 400; }
+
+/* Enough room: seven boxes side by side, with the bars standing up. The rows inside each
+   box line up with its neighbours (subgrid), so the days are easy to compare. */
+@container week (min-width: 50rem) {
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto 1fr auto; border: 1px solid var(--line); border-radius: var(--r-ctl); }
+  .day {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    padding: .75rem .625rem;
+    border: 0;
+  }
+  .day + .day { border-left: 1px solid var(--line); }
+  .day-name { flex-wrap: wrap; gap: 0 .375rem; }
+  .day-load, .day-load.is-clear { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; height: 5.5rem; margin-bottom: .75rem; border-bottom: 1px solid var(--line); }
+  .day-bar { flex-direction: column; width: 24px; height: calc(var(--load) * 3.75rem); min-height: 6px; border-radius: 3px 3px 0 0; }
+  .day-list, .day-empty { margin-top: 0; align-content: start; }
+  .day-title { font-size: .9375rem; }
+  .day-meta { flex-direction: column; align-items: flex-start; gap: .125rem; }
+  .day-classes { margin-top: .75rem; padding-top: .625rem; border-top: 1px solid var(--line); }
+  .day-classes ul { gap: .375rem; margin-top: .125rem; }
+}
+
+/* Countdown to the big dates */
+.big-dates li { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .875rem; align-items: center; padding: .625rem 0; }
+.big-dates li { border-top: 1px solid var(--line); }
+.big-dates li:last-child { padding-bottom: 0; }
+.big-days { display: grid; justify-items: center; padding: .375rem .25rem; border-radius: var(--r-ctl); background: var(--surface-2); font-size: .8125rem; line-height: 1.2; color: var(--ink-2); }
+.big-days strong { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Not enough room for the note beside the class code: it goes on its own line */
+@media (max-width: 699px) {
+  .ov-class > summary { grid-template-columns: minmax(0, 1fr) auto .75rem; }
+  .ov-class .ov-note { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Read-only rows: no checkbox column, and the longer tags parents get may wrap */
+.work-row.is-readonly { grid-template-columns: minmax(0, 1fr) auto auto; }
+.tag-overdue { white-space: normal; }
+.done-icon { width: 1.125rem; height: 1.125rem; flex: none; fill: none; stroke: var(--ink-3); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Settings: "Who can see this" ---------- */
+
+.parent-list { margin-bottom: .875rem; }
+.parent-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; padding-bottom: .875rem; border-bottom: 1px solid var(--line); }
+.parent-list li + li { padding-top: .875rem; }
+.parent-list strong { font-weight: 600; }
+.parent-list .muted { font-size: .9375rem; }
+.parent-list li > span { display: grid; flex: 1 1 16rem; min-width: 0; }   /* long text wraps, so the button stays beside it */
+.parent-list .button { flex: none; }
+.parent-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .25rem 1.25rem; margin: .75rem 0; font-size: .9375rem; }
+.parent-facts dt { color: var(--ink-2); }
+.parent-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- The Sync card (sync.js) ---------- */
+
+.sync-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin-top: .75rem; }
+.sync-form .field { flex: 1 1 14rem; }
+.sync-form .field input { width: 100%; }
+#sync-card > p + p, #sync-card > .link-button { margin-top: .5rem; }
+
+/* ---------- The Reminders card (reminders.js) ---------- */
+
+#reminders-card > p + p { margin-top: .5rem; }
+.reminder-buttons { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .875rem; }
+
+/* ---------- Print this week (parent-cards.js) ---------- */
+
+#print-sheet { display: none; }
+@media print {
+  :root, :root[data-theme] { color-scheme: light; }   /* dark mode would print pale text on white paper */
+  .is-printing-week > * { display: none !important; }
+  .is-printing-week > #print-sheet { display: block !important; font-size: 11pt; color: #000; }
+  body.is-printing-week { background: none; }
+  #print-sheet h1 { font-size: 17pt; margin-bottom: 8pt; }
+  #print-sheet h2 { font-size: 13pt; margin: 14pt 0 4pt; }
+  #print-sheet th, #print-sheet td { padding: 5pt 8pt 5pt 0; border-bottom: .5pt solid #999; font-size: 11pt; color: #000; vertical-align: top; text-align: left; }
+  #print-sheet tr, #print-sheet li { break-inside: avoid; }
+  #print-sheet td p + p { margin-top: 4pt; }
+  #print-sheet ul { list-style: disc; padding-left: 14pt; }
+  #print-sheet .print-foot { margin-top: 12pt; font-size: 9pt; }
+}
+
+/* ---------- Phones (under 700px): sidebar becomes a bottom tab bar ---------- */
+
+@media (max-width: 699px) {
+  /* No scroll bar on phones (it pops up on the right while you scroll). You can still scroll. */
+  html { scrollbar-width: none; }
+  html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+  .app { grid-template-columns: minmax(0, 1fr); }
+
+  .sidebar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    height: auto;
+    flex-direction: row;
+    align-items: stretch;
+    gap: .25rem;
+    padding: .3125rem .25rem calc(.3125rem + env(safe-area-inset-bottom));
+    border-right: 0;
+    border-top: 1px solid rgb(255 255 255 / .08);
+  }
+  .sidebar .brand { display: none; }
+  .tabs { flex: 1; flex-direction: row; gap: 0; }
+  .tab {
+    flex: 1 1 auto;                  /* longer words get more room */
+    width: auto;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: .1875rem;
+    min-height: 3rem;
+    padding: .3125rem 2px;
+    font-size: min(.6875rem, 3vw);   /* six words have to fit next to each other */
+    letter-spacing: -.01em;
+    text-align: center;
+  }
+  .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tab-settings { margin-top: 0; }
+  /* Students takes the fifth spot, next to the four read-only tabs */
+  .nav-parent { flex: 1 1 0; width: auto; }
+  #nav-parent-settings { margin-top: 0; }
+  #nav-students:not([hidden]) ~ .tabs { flex: 4 1 0; margin-top: 0; }
+  /* Bold would make the words too wide on a small phone. The colour and the lighter patch show which is open */
+  .tab[aria-selected="true"], .nav-parent[aria-current="page"] { font-weight: 500; }
+
+  .main { --edge: 1rem; padding: env(safe-area-inset-top) 0 calc(3.75rem + env(safe-area-inset-bottom)); }
+  .panel { padding-block: 1.25rem 2rem; }
+
+  .page-head { margin-bottom: 1rem; }
+  .page-head h1 { font-size: 1.5rem; }
+
+  .stats { margin-bottom: 1rem; }
+  .card { padding: 1rem; }
+  .card.sheet { padding: 0; }
+  .sheet-row, .setting, .setting-block { padding: 1rem; }
+  .home-grid, .home-side, .mail-columns, .overview-pair { gap: 1rem; }
+  .overview-card, .overview-pair { margin-bottom: 1rem; }
+  .overview-head .text-button { width: 100%; }
+
+  .class-time { flex-basis: 7.5rem; }
+
+  .course-row > summary { padding: .875rem 2.75rem .875rem 1rem; }
+  .cc-body { padding-inline: 1rem; }
+  .table-card { padding: 0 1rem; }
+
+  .filter-course { flex-basis: 100%; max-width: none; }
+  .filters .seg-control, .filters .seg-options { width: 100%; }
+  .filters .seg-options label { flex: 1 1 auto; text-align: center; }
+  .settings-part + .settings-part { margin-top: 1.5rem; padding-top: 1.5rem; }
+
+  /* Bigger targets for a finger, without making the rows taller */
+  .button { min-height: 2.75rem; }
+  .setting > .button { width: 100%; }
+  .how-button, .how-bar a, .work-meta .link-button, .work-meta > a { padding-block: .4375rem; margin-block: -.25rem; }
+  .seg-options { flex-wrap: wrap; }          /* only happens with larger text on a small phone */
+  .seg-options span { padding: .4375rem .625rem; }
+}
+
+/* ---------- Animations on or off ---------- */
+/* Settings > Animations decides: "Off" always stops them, "On" always allows them,
+   and "System" (no data-motion) follows the device's own reduce-motion setting. */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after {
+  animation: none !important; transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) *, :root:not([data-motion="on"]) *::before, :root:not([data-motion="on"]) *::after {
+    animation: none !important; transition: none !important;
+  }
+}
+/* Kept separate: a browser that doesn't know ::details-content would ignore the whole rule */
+:root[data-motion="off"] ::details-content { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="on"]) ::details-content { transition: none !important; }
+}

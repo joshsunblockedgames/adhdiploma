@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<!--
+  ADHDiploma: the video player for the Discord bot's "watch" buttons (/torbox).
+  It's an empty player: the address says which video. There's no school data in here.
+  watch.js does the work.
+-->
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <!-- Don't tell the video's server where you came from -->
+  <meta name="referrer" content="no-referrer">
+  <!-- This page shares its address with your dashboard, so it may only run its own script and play a video -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self' https:; base-uri 'none'; form-action 'none'">
+  <title>Player</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <style>
+    /* Always dark, like a movie theatre. The colours are the dark ones from styles.css. */
+    :root { color-scheme: dark; --accent: #C4B1F2; --panel: #1A232E; --line: #2E3A49; --text: #E6EBF0; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: #000; color: var(--text); font: 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    svg { width: 1.6rem; height: 1.6rem; fill: currentColor; display: block; pointer-events: none; }
+    button, a { font: inherit; color: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    .player { position: fixed; inset: 0; display: flex; flex-direction: column; background: #000; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    video { flex: 1; min-height: 0; width: 100%; outline: none; }
+
+    /* ---------- The controls, on top of the video. They fade away while it plays (.idle). ---------- */
+    .controls { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; transition: opacity .2s; }
+    .controls > *, .buttons > * { pointer-events: auto; }
+    .idle { cursor: none; }
+    .idle .controls { opacity: 0; }
+    .idle .controls * { pointer-events: none; }
+
+    .top, .bottom { padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right)); }
+    .top { display: flex; align-items: center; gap: .5rem; padding-block: max(.5rem, env(safe-area-inset-top)) 1.5rem; background: linear-gradient(#000C, #0000); }
+    .bottom { padding-block: 2rem max(.5rem, env(safe-area-inset-bottom)); background: linear-gradient(#0000, #000C); }
+    h1 { flex: 1; min-width: 0; margin: 0; font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .icon { flex: none; display: grid; place-content: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; }
+    .pill { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; padding: .3rem 1rem; border: 1px solid var(--line); border-radius: 99px; background: #1A232EE6; font-weight: 600; text-decoration: none; }
+
+    .row { display: flex; align-items: center; gap: .25rem; }
+    .time { flex: 1; font-variant-numeric: tabular-nums; }
+    .time span { opacity: .7; }
+
+    /* The bar to jump around with. The line is thin, but the part you can grab is as tall as a finger. */
+    .seek { position: relative; height: 2.75rem; margin-inline: .5rem; border-radius: 6px; cursor: pointer; touch-action: none; }
+    .seek i { position: absolute; left: 0; top: 50%; width: 100%; height: 6px; margin-top: -3px; border-radius: 3px; background: #FFF4; }
+    .seek .loaded { width: var(--loaded, 0%); }
+    .seek .done { width: var(--at, 0%); background: var(--accent); }
+    .seek b { position: absolute; top: 50%; left: var(--at, 0%); width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #FFF; transition: scale .12s; }
+    .seek.dragging b { scale: 1.4; }
+    .seek output { position: absolute; bottom: 100%; left: clamp(1.6rem, var(--tip, 0%), calc(100% - 1.6rem)); translate: -50%; padding: .1rem .6rem; border-radius: 6px; background: var(--panel); font-variant-numeric: tabular-nums; opacity: 0; pointer-events: none; }
+    .seek.dragging output { opacity: 1; }
+
+    /* A finger gets big buttons in the middle. A mouse gets them in the row below, out of the way. */
+    .buttons { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(1.5rem, 9vw, 4rem); pointer-events: none; }
+    .buttons .icon { position: relative; width: 3.75rem; height: 3.75rem; background: #0009; }
+    .buttons .icon svg { width: 2.2rem; height: 2.2rem; }
+    .buttons #play { width: 5rem; height: 5rem; }
+    .buttons #play svg { width: 3rem; height: 3rem; }
+    #volume { display: none; width: 6rem; accent-color: var(--accent); cursor: pointer; }
+    @media (hover: hover) and (pointer: fine) {
+      .buttons { position: static; gap: .25rem; margin-right: .75rem; }
+      .buttons .icon, .buttons #play { width: 2.75rem; height: 2.75rem; background: none; }
+      .buttons .icon svg, .buttons #play svg { width: 1.8rem; height: 1.8rem; }
+      .icon:hover, .buttons .icon:hover { background: #FFF2; }
+      .seek:hover output { opacity: 1; }
+      #volume { display: block; }
+    }
+
+    /* Which picture a button shows */
+    .playing .when-paused, .player:not(.playing) .when-playing, .muted .when-loud, .player:not(.muted) .when-muted,
+    .full .when-small, .player:not(.full) .when-full { display: none; }
+
+    /* Busy loading: a ring turns around the play button */
+    .loading #play::after { content: ""; position: absolute; inset: -5px; border: 4px solid #FFF3; border-top-color: var(--accent); border-radius: 50%; animation: turn 1s linear infinite; }
+    @keyframes turn { to { rotate: 1turn; } }
+
+    /* ---------- Settings ---------- */
+    .menu { position: absolute; z-index: 1; top: calc(max(.5rem, env(safe-area-inset-top)) + 3.1rem); right: max(1rem, env(safe-area-inset-right)); width: min(20rem, calc(100% - 2rem)); max-height: calc(100% - 4.5rem); overflow: auto; padding: 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: 0 8px 30px #000A; }
+    .menu h2 { margin: 0 0 .4rem; font-size: .9rem; font-weight: 600; color: #B9C5D1; }
+    .choice { display: flex; gap: 4px; margin-bottom: 1rem; padding: 4px; border-radius: 10px; background: #0C1218; }
+    .choice button { flex: 1; min-height: 2.6rem; padding: .2rem; border: 0; border-radius: 7px; background: none; font-weight: 600; }
+    .choice button[aria-pressed="true"] { background: var(--accent); color: #1A1430; }
+
+    /* ---------- The browser's own player: the title goes above the video, so it can't cover those controls ---------- */
+    .native .controls { position: static; order: -1; opacity: 1; }
+    .native .top { padding-bottom: .5rem; background: #0C1218; }
+    .native .bottom, .native .speed { display: none; }
+
+    /* ---------- Texts: in the middle when there's no video, or as a strip below it ---------- */
+    .message { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; padding: 4.5rem 1.5rem 1.5rem; text-align: center; pointer-events: none; }
+    .message > * { pointer-events: auto; }
+    .message p, .hint p { margin: 0; max-width: 34rem; text-wrap: pretty; }
+    .hint { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem; padding: .8rem 1rem max(.8rem, env(safe-area-inset-bottom)); background: var(--panel); text-align: center; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+    .actions > * { min-height: 2.75rem; padding: .55rem 1.1rem; border: 1px solid var(--line); border-radius: 8px; background: #222D3A; font-weight: 600; text-decoration: none; }
+    .menu .actions > * { flex: 1 1 100%; text-align: center; }
+    #actions .download { background: var(--accent); border-color: var(--accent); color: #1A1430; }
+    .message #close { display: none; }
+    .stopped video, .stopped .bottom, .stopped #settings { display: none; }
+
+    @media (max-width: 420px) { .pill { padding-inline: .8rem; font-size: .92rem; } }
+    @media (prefers-reduced-motion: reduce) { .controls, .seek b { transition: none; } }
+  </style>
+</head>
+<body>
+  <main id="player" class="player stopped">
+    <div class="stage">
+      <video id="video" playsinline></video>
+
+      <div class="controls">
+        <div class="top">
+          <h1 id="name">Player</h1>
+          <a id="safari" class="pill" hidden>Open in Safari</a>
+          <button id="settings" class="icon" type="button" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="menu">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="12" r="3"/><circle cx="8" cy="17" r="3"/></svg>
+          </button>
+        </div>
+        <div class="bottom">
+          <div id="seek" class="seek" role="slider" tabindex="0" aria-label="Where you are in the video" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <i></i><i class="loaded"></i><i class="done"></i><b></b><output id="tip"></output>
+          </div>
+          <div class="row">
+            <div class="buttons">
+              <button id="back" class="icon" type="button" aria-label="Back 10 seconds" title="Back 10 seconds (left arrow)">
+                <svg viewBox="0 0 24 24"><path d="M12 4V1L7 5l5 4V6a7 7 0 1 1-7 7H3a9 9 0 1 0 9-9z"/><text x="12" y="16" font-size="8" font-weight="700" text-anchor="middle">10</text></svg>
+              </button>
+              <button id="play" class="icon" type="button" aria-label="Play">
+                <svg class="when-paused" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="when-playing" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+              </button>
+              <button id="forward" class="icon" type="button" aria-label="Forward 10 seconds" title="Forward 10 seconds (right arrow)">
+                <svg viewBox="0 0 24 24"><path d="M12 4V1l5 4-5 4V6a7 7 0 1 0 7 7h2a9 9 0 1 1-9-9z"/><text x="12" y="16" font-size="8" font-weight="700" text-anchor="middle">10</text></svg>
+              </button>
+            </div>
+            <div class="time"><b id="now">0:00</b> <span id="length"></span></div>
+            <button id="mute" class="icon" type="button" aria-label="Mute">
+              <svg class="when-loud" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM14 8a4 4 0 0 1 0 8zM14 3v2a7 7 0 0 1 0 14v2a9 9 0 0 0 0-18z"/></svg>
+              <svg class="when-muted" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+            <input id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+            <button id="full" class="icon" type="button" aria-label="Full screen">
+              <svg class="when-small" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zM14 4h6v6h-2V6h-4zM4 14h2v4h4v2H4zM18 14h2v6h-6v-2h4z"/></svg>
+              <svg class="when-full" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4zM14 4h2v4h4v2h-6zM4 14h6v6H8v-4H4zM14 14h6v2h-4v4h-2z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="menu" class="menu" hidden>
+        <div class="speed">
+          <h2 id="speed-name">Speed</h2>
+          <div class="choice" role="group" aria-labelledby="speed-name">
+            <button type="button" data-speed="0.5">0.5×</button>
+            <button type="button" data-speed="1">1×</button>
+            <button type="button" data-speed="1.25">1.25×</button>
+            <button type="button" data-speed="1.5">1.5×</button>
+            <button type="button" data-speed="2">2×</button>
+          </div>
+        </div>
+        <h2 id="player-name">Player</h2>
+        <div class="choice" role="group" aria-labelledby="player-name">
+          <button type="button" data-player="mine">This one</button>
+          <button type="button" data-player="native" id="native-name">Browser’s own</button>
+        </div>
+        <div class="actions">
+          <a class="download" rel="noreferrer">Download it</a>
+          <button class="copy" type="button">Copy the link for VLC</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="note" class="message">
+      <p id="text" role="status">This page needs JavaScript.</p>
+      <div id="actions" class="actions" hidden>
+        <a class="download" rel="noreferrer">Download it</a>
+        <button class="copy" type="button">Copy the link for VLC</button>
+        <button id="copy-page" type="button" hidden>Copy this page for Safari</button>
+        <button id="close" type="button">Close</button>
+      </div>
+    </div>
+  </main>
+  <script src="watch.js"></script>
+</body>
+</html>

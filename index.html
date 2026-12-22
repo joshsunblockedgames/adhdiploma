@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!--
+  ADHDiploma: the page shell.
+  This file only holds the frame (sidebar + the empty tab panels, and the
+  password screen used by the online copy). app.js fills everything in
+  using the data from data/data.js. Open it by double-clicking.
+-->
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <!-- maximum-scale=1 + user-scalable=no: phones can't zoom the page (it's laid out for phone size already) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1C2A38">
+  <meta name="apple-mobile-web-app-title" content="ADHDiploma">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>ADHDiploma</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+
+  <script>
+    // Apply your saved theme (light/dark), animations (on/off) and text size
+    // before the page draws, so it doesn't flash the wrong look for a moment.
+    try {
+      var savedTheme = localStorage.getItem('dash.theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+      var savedMotion = localStorage.getItem('dash.motion');
+      if (savedMotion === 'on' || savedMotion === 'off') {
+        document.documentElement.dataset.motion = savedMotion;
+      }
+      var savedText = localStorage.getItem('dash.textSize');
+      if (savedText === 'large' || savedText === 'larger') {
+        document.documentElement.dataset.text = savedText;
+      }
+    } catch (e) { /* localStorage can be blocked; ignore it */ }
+
+    // The app manifest (name + home-screen icons) only works on a real web
+    // address, not when you double-click this file, so only add it there.
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      var manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = 'manifest.webmanifest';
+      document.head.appendChild(manifest);
+    }
+  </script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Password screen: only used by the online copy, where the data is encrypted -->
+  <div class="lock" id="lock" hidden>
+    <h1 class="brand"><img src="assets/logo.png" alt="" width="52" height="52" draggable="false"><span>ADHDiploma</span></h1>
+    <form class="lock-card" id="lock-form">
+      <p>This dashboard is private.<br>Enter your password to open it.</p>
+      <div class="field">
+        <label for="lock-password">Password</label>
+        <span class="lock-box">
+          <input type="password" id="lock-password" autocomplete="current-password" required>
+          <button type="button" class="link-button" id="lock-show" aria-label="Show password">Show</button>
+        </span>
+        <p class="lock-error" id="lock-error" role="alert"></p>
+      </div>
+      <label class="check"><input type="checkbox" id="lock-remember"> Remember on this device</label>
+      <button type="submit" class="button" id="lock-submit">Unlock</button>
+    </form>
+  </div>
+
+  <div class="app">
+
+    <!-- Left sidebar on wide screens, bottom tab bar on phones -->
+    <nav class="sidebar" aria-label="ADHDiploma">
+      <p class="brand"><img src="assets/logo.png" alt="" width="32" height="32" draggable="false"><span>ADHDiploma</span></p>
+
+      <!-- Parents only (parent.js): back to the student card, and their own settings -->
+      <button class="tab nav-parent" type="button" id="nav-students" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-3.6 3-5.5 6.5-5.5s6.1 1.9 6.5 5.5"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.9c2 .7 3.2 2.4 3.5 5.1"/></svg>
+        <span>Students</span>
+      </button>
+      <button class="tab nav-parent" type="button" id="nav-parent-settings" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        <span>Settings</span>
+      </button>
+
+      <div class="tabs" role="tablist" aria-label="Sections" aria-orientation="vertical">
+        <button class="tab" type="button" role="tab" id="tab-home" data-tab="home" aria-controls="panel-home">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>
+          <span>Home</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-grades" data-tab="grades" aria-controls="panel-grades">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5M3 20.5h18"/></svg>
+          <span>Grades</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-courses" data-tab="courses" aria-controls="panel-courses">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0-2 2z"/><path d="M5 19a2 2 0 0 0 2 2h12v-4"/></svg>
+          <span>Course info</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-assignments" data-tab="assignments" aria-controls="panel-assignments">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg>
+          <span>Assignments</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-email" data-tab="email" aria-controls="panel-email">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6.5L20.5 7"/></svg>
+          <span>Email</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-settings" data-tab="settings" aria-controls="panel-settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </nav>
+
+    <main class="main" id="main">
+      <!-- Yellow "mock data" and orange "out of date" banners go here -->
+      <div id="banners"></div>
+
+      <section class="panel" role="tabpanel" id="panel-home" aria-labelledby="tab-home" tabindex="-1" hidden></section>
+      <section class="panel" role="tabpanel" id="panel-grades" aria-labelledby="tab-grades" tabindex="-1" hidden></section>
+      <section class="panel" role="tabpanel" id="panel-courses" aria-labelledby="tab-courses" tabindex="-1" hidden></section>
+      <section class="panel" role="tabpanel" id="panel-assignments" aria-labelledby="tab-assignments" tabindex="-1" hidden></section>
+      <section class="panel" role="tabpanel" id="panel-email" aria-labelledby="tab-email" tabindex="-1" hidden></section>
+      <section class="panel" role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" tabindex="-1" hidden></section>
+
+      <!-- Parents only (parent.js): the student card, and the overview -->
+      <section class="panel" id="panel-students" aria-label="Students" tabindex="-1" hidden></section>
+
+      <noscript><p class="empty">ADHDiploma needs JavaScript turned on.</p></noscript>
+    </main>
+  </div>
+
+  <!--
+    On this PC: data/data.js is written by refresh/refresh.ps1 every morning.
+    If it doesn't exist yet, app.js loads data/mock-data.js instead
+    and shows the yellow MOCK DATA banner.
+    Online: publish.ps1 swaps the line below for data/data.enc.js, the
+    password-encrypted copy.
+  -->
+  <script src="data/data.enc.js"></script>
+  <!-- These only define functions. app.js starts everything, so it goes last -->
+  <script src="parent-cards.js"></script>
+  <script src="parent.js"></script>
+  <script src="calculator.js"></script>
+  <script src="instructions.js"></script>
+  <script src="email.js"></script>
+  <script src="sync.js"></script>
+  <script src="reminders.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
